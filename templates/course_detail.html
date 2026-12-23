@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}{{ course.course_name }} · {{ app_name }}{% endblock %}
+{% block back %}<a class="back-link" href="{{ url_for('course_search') }}">← Courses</a>{% endblock %}
+{% block content %}
+<h1>{{ course.course_name }}</h1>
+<p class="subtitle">{{ course.location or '' }} · <a href="{{ url_for('course_search') }}">all courses</a></p>
+
+{% if tees %}
+{# Tee buttons: plain links that also work without JavaScript #}
+<div class="tee-buttons">
+    {% for tee in tees %}
+    {% set is_selected = selected and selected.tee_set_id == tee.tee_set_id %}
+    <a href="{{ url_for('course_detail', course_id=course.course_id, tee_set_id=tee.tee_set_id) }}"
+       class="tee-button tee-{{ tee.tee_color or 'plain' }}{% if is_selected %} selected{% endif %}"
+       data-tee="{{ tee.tee_set_id }}" aria-pressed="{{ 'true' if is_selected else 'false' }}">
+        {{ tee.tee_name }}{% if tee.yards and tee.check.missing_yardage == 0 %} ({{ '{:,}'.format(tee.yards) }}){% endif %}
+    </a>
+    {% endfor %}
+</div>
+
+{% for tee in tees %}
+<section class="course-card" data-card="{{ tee.tee_set_id }}" {% if not (selected and selected.tee_set_id == tee.tee_set_id) %}hidden{% endif %}>
+    {% if tee.warning %}
+    <div class="data-warning" role="note">
+        <strong>Missing course info.</strong> {{ tee.warning }}
+        If you have the scorecard, you can
+        <a href="{{ url_for('fix_tees', course_id=course.course_id, tee_set_id=tee.tee_set_id) }}">fill it in once</a>
+        and it will be saved for every round here.
+    </div>
+    {% endif %}
+    <p class="tee-info">
+        {% if tee.course_rating %}<span>Rating: <strong>{{ tee.course_rating }}</strong></span>{% endif %}
+        {% if tee.slope_rating %}<span>Slope: <strong>{{ tee.slope_rating }}</strong></span>{% endif %}
+        {% if tee.gender %}<span>Gender: <strong>{{ tee.gender }}</strong></span>{% endif %}
+        {% if tee.total and tee.total.par %}<span>Par: <strong>{{ tee.total.par }}</strong></span>{% endif %}
+    </p>
+
+    <table class="scorecard course-scorecard">
+        <thead>
+            <tr><th>Hole</th><th class="num">Par</th><th class="num">Yards</th><th class="num">HCP</th></tr>
+        </thead>
+        <tbody>
+            {% for hole in tee.holes %}
+            <tr>
+                <td>{{ hole.hole_number }}</td>
+                <td class="num">{{ hole.par or '?' }}</td>
+                <td class="num">{{ '{:,}'.format(hole.yardage) if hole.yardage else '–' }}</td>
+                <td class="num muted">{{ hole.handicap or '' }}</td>
+            </tr>
+            {% if hole.hole_number == 9 and tee.front and tee.back %}
+            <tr class="subtotal">
+                <td>Out</td>
+                <td class="num">{{ tee.front.par or '–' }}</td>
+                <td class="num">{{ '{:,}'.format(tee.front.yardage) if tee.front.yardage else '–' }}</td>
+                <td></td>
+            </tr>
+            {% endif %}
+            {% endfor %}
+            {% if tee.front and tee.back %}
+            <tr class="subtotal">
+                <td>In</td>
+                <td class="num">{{ tee.back.par or '–' }}</td>
+                <td class="num">{{ '{:,}'.format(tee.back.yardage) if tee.back.yardage else '–' }}</td>
+                <td></td>
+            </tr>
+            {% endif %}
+            <tr class="total">
+                <td>Total</td>
+                <td class="num">{{ tee.total.par or '–' }}</td>
+                <td class="num">{{ '{:,}'.format(tee.total.yardage) if tee.total.yardage else '–' }}</td>
+                <td></td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+{% endfor %}
+
+<p>
+    <a class="button" id="log-here"
+       href="{{ url_for('new_round', course_id=course.course_id, tee_set_id=selected.tee_set_id if selected else None) }}">Log a round here</a>
+</p>
+{% else %}
+<div class="data-warning" role="note">
+    <strong>Missing course info.</strong> You're on the right course. Its scorecard just
+    isn't in the online database yet. If you have the scorecard, you can
+    <a href="{{ url_for('new_course', course_id=course.course_id) }}">enter it once</a>
+    and it will be saved for every round here. You can also log a round and type par and yardage as you go.
+</div>
+<p><a class="button" href="{{ url_for('new_round', course_id=course.course_id) }}">Log a round here</a></p>
+{% endif %}
+
+{% if tees %}
+<script>
+// Switch tees instantly: show that tee's scorecard and point "Log a round here" at it
+const logLink = document.getElementById("log-here");
+document.querySelectorAll(".tee-button[data-tee]").forEach(function (button) {
+    button.addEventListener("click", function (event) {
+        event.preventDefault();
+        document.querySelectorAll("[data-card]").forEach(function (card) {
+            card.hidden = card.dataset.card !== button.dataset.tee;
+        });
+        document.querySelectorAll(".tee-button[data-tee]").forEach(function (other) {
+            other.classList.toggle("selected", other === button);
+            other.setAttribute("aria-pressed", other === button ? "true" : "false");
+        });
+        const url = new URL(logLink.href);
+        url.searchParams.set("tee_set_id", button.dataset.tee);
+        logLink.href = url.toString();
+        history.replaceState(null, "", button.href);
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

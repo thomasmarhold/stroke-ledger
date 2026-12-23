@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Insights · {{ app_name }}{% endblock %}
+{% macro to_par(value) -%}
+{% if value > 0 %}+{{ value }}{% elif value == 0 %}E{% else %}{{ value }}{% endif %}
+{%- endmacro %}
+{% block content %}
+<h1>Insights</h1>
+
+{% if golfers|length > 1 %}
+<form method="get" class="golfer-pick">
+    <label>Golfer
+        <select name="golfer_id" onchange="this.form.submit()">
+            {% for golfer in golfers %}
+            <option value="{{ golfer.golfer_id }}" {% if golfer.golfer_id == golfer_id %}selected{% endif %}>{{ golfer.golfer_name }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <noscript><button type="submit">Show</button></noscript>
+</form>
+{% endif %}
+
+{% if round_count == 0 %}
+<p class="empty">No rounds yet. <a href="{{ url_for('new_round') }}">Log a round</a> to see insights.</p>
+{% else %}
+{% set doubles = cost[3] %}
+{% if doubles.holes %}
+<p class="finding">
+    <strong>Double bogeys or worse are {{ '%.0f' % (doubles.share * 100) }}% of holes and cost {{ doubles.strokes }} strokes.</strong>
+    That is {{ doubles.holes }} of {{ hole_count }} holes. The total across all rounds is {{ to_par(over_par) }}.
+</p>
+{% endif %}
+
+<div class="stats">
+    <div class="stat"><span class="label">Rounds</span><span class="value">{{ round_count }}</span></div>
+    {% if full_rounds %}
+    <div class="stat"><span class="label">Average score</span><span class="value">{{ '%.1f' % (scores|sum / scores|length) }}</span>
+        <span class="detail">18-hole rounds</span></div>
+    <div class="stat"><span class="label">Best score</span><span class="value">{{ scores|min }}</span>
+        <span class="detail">18-hole rounds</span></div>
+    {% endif %}
+</div>
+
+{% if full_rounds %}
+<h2>Score to par by round <span class="muted">oldest first, 18 holes</span></h2>
+<ol class="bars">
+    {% for r in full_rounds %}
+    <li title="{{ r.course_name }}, {{ r.round_date }}: {{ r.total_score }} ({{ to_par(r.to_par) }})">
+        <a href="{{ url_for('round_detail', round_id=r.round_id) }}">
+            <span class="bar-name">{{ r.course_name }}</span>
+            <span class="bar-date">{{ r.round_date }}</span>
+        </a>
+        <span class="bar-track"><span class="bar" style="width: {{ '%.1f' % (r.to_par|abs / longest_bar * 100) }}%"></span></span>
+        <span class="bar-value">{{ to_par(r.to_par) }}</span>
+    </li>
+    {% endfor %}
+</ol>
+{% endif %}
+
+<h2>Where the strokes go</h2>
+<table>
+    <thead><tr><th>Result</th><th class="num">Holes</th><th class="num">Share</th><th class="num">Strokes vs. par</th></tr></thead>
+    <tbody>
+        {% for group in cost %}
+        <tr>
+            <td>{{ group.label }}</td>
+            <td class="num">{{ group.holes }}</td>
+            <td class="num">{{ '%.0f' % (group.share * 100) }}%</td>
+            <td class="num">{{ to_par(group.strokes) }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="total"><td>Total</td><td class="num">{{ hole_count }}</td><td class="num"></td><td class="num">{{ to_par(over_par) }}</td></tr>
+    </tbody>
+</table>
+
+<h2>Average by hole type</h2>
+<table>
+    <thead><tr><th>Hole</th><th class="num">Holes</th><th class="num">Average vs. par</th></tr></thead>
+    <tbody>
+        {% for row in by_par %}
+        <tr><td>Par {{ row.par }}</td><td class="num">{{ row.holes }}</td><td class="num">{{ '%+.2f' % row.average }}</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h2>Strokes gained per hole <span class="muted">vs. PGA Tour baseline</span></h2>
+{% if first_putts_logged %}
+<table>
+    <thead><tr><th>Category</th><th class="num">Holes measured</th><th class="num">Per hole</th></tr></thead>
+    <tbody>
+        {% for category in categories if category in strokes_gained %}
+        {% set per_hole = strokes_gained[category] / hole_counts[category] %}
+        <tr {% if category == 'Total' %}class="total"{% endif %}><td>{{ category }}</td><td class="num">{{ hole_counts[category] }}</td>
+            <td class="num {{ 'gain' if per_hole >= 0 else 'loss' }}">{{ '%+.2f' % per_hole }}</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">Not available yet: no first-putt distances are logged. Tick <strong>Add putts and fairways</strong>
+    when logging a round to see putting separately from the rest of the game.</p>
+{% endif %}
+<p class="hint">Data logged: putts on {{ putts_logged }} of {{ hole_count }} holes, first-putt distance on {{ first_putts_logged }}.
+    {% if full_rounds|length < 20 %}With {{ full_rounds|length }} full round{{ 's' if full_rounds|length != 1 }}, treat these patterns as early signs.{% endif %}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ round.course_name }} {{ round.round_date }} · {{ app_name }}{% endblock %}
+{% block back %}<a class="back-link" href="{{ url_for('index') }}">← Rounds</a>{% endblock %}
+{% block content %}
+<h1>{{ round.course_name }}</h1>
+<p class="subtitle">{{ round.golfer_name }} · {{ round.round_date }}{% if round.tee_name %} · {{ round.tee_name }} tees{% endif %}</p>
+
+<div class="round-actions">
+    <a class="button secondary" href="{{ url_for('edit_round', round_id=round.round_id) }}">Edit round</a>
+    <form method="post" action="{{ url_for('delete_round', round_id=round.round_id) }}"
+          onsubmit="return confirm('Delete this round? This cannot be undone.');">
+        <button type="submit" class="danger">Delete</button>
+    </form>
+</div>
+
+<div class="stats">
+    <div class="stat"><span class="label">Score</span><span class="value">{{ round.total_score }}</span></div>
+    <div class="stat"><span class="label">To par</span>
+        <span class="value">{% if round.to_par is none %}–{% elif round.to_par > 0 %}+{{ round.to_par }}{% elif round.to_par == 0 %}E{% else %}{{ round.to_par }}{% endif %}</span>
+    </div>
+    {% if quick_stats.putt_holes %}
+    <div class="stat"><span class="label">Putts</span><span class="value">{{ quick_stats.putts }}</span>
+        {% if quick_stats.putt_holes != holes|length %}<span class="detail">{{ quick_stats.putt_holes }} holes</span>{% endif %}</div>
+    <div class="stat"><span class="label">Greens</span><span class="value">{{ quick_stats.greens_hit }}/{{ quick_stats.putt_holes }}</span></div>
+    {% endif %}
+    {% if quick_stats.fairway_holes %}
+    <div class="stat"><span class="label">Fairways</span><span class="value">{{ quick_stats.fairways_hit }}/{{ quick_stats.fairway_holes }}</span></div>
+    {% endif %}
+</div>
+
+<h2>Strokes gained <span class="muted">vs. PGA Tour baseline</span></h2>
+{% if strokes_gained %}
+<table>
+    <tbody>
+        {% for category in categories if category in strokes_gained %}
+        {% set value = strokes_gained[category] %}
+        <tr {% if category == 'Total' %}class="total"{% endif %}>
+            <td>{{ category }}</td>
+            <td class="num {{ 'gain' if value >= 0 else 'loss' }}">{{ '%+.2f' % value }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">Not enough data yet. Add hole yardages, plus putts and first-putt distances, to see strokes gained.</p>
+{% endif %}
+{% if skipped %}
+<p class="hint">{{ skipped }} stretch{{ 'es' if skipped != 1 }} skipped (outside the benchmark table's distance range).</p>
+{% endif %}
+
+<h2>Scorecard</h2>
+{% macro total_row(label, row, css) -%}
+<tr class="{{ css }}">
+    <td>{{ label }}</td>
+    <td class="num"></td>
+    <td class="num">{{ row.par }}</td>
+    <td class="num">{{ '{:,}'.format(row.yardage) if row.yardage else '–' }}</td>
+    <td class="num">{{ row.score }}</td>
+    {% if has_stats %}<td class="num">{{ row.putts if row.putts is not none else '' }}</td><td></td><td></td><td></td>{% endif %}
+</tr>
+{%- endmacro %}
+<div class="table-scroll">
+<table class="scorecard">
+    <thead>
+        <tr><th>Hole</th><th class="num hcp">HCP</th><th class="num">Par</th><th class="num">Yardage</th><th class="num">Score</th>
+            {% if has_stats %}<th class="num">Putts</th><th class="num">1st putt</th><th>FW</th><th>GIR</th>{% endif %}</tr>
+    </thead>
+    <tbody>
+        {% for hole in holes %}
+        <tr>
+            <td>{{ hole.hole_number }}</td>
+            <td class="num hcp">{{ hole.handicap or '' }}</td>
+            <td class="num">{{ hole.par }}</td>
+            <td class="num">{{ '{:,}'.format(hole.yardage) if hole.yardage is not none else '–' }}</td>
+            <td class="num">{{ hole.score }}</td>
+            {% if has_stats %}
+            <td class="num">{{ hole.putts if hole.putts is not none else '' }}</td>
+            <td class="num">{{ ('%g ft' % hole.first_putt_feet) if hole.first_putt_feet is not none else '' }}</td>
+            <td class="fw">{{ {'Hit': '✓', 'Left': '← L', 'Right': 'R →'}.get(hole.fairway, '') }}</td>
+            <td class="gir">{% if hole.gir is none %}{% elif hole.gir %}✓{% else %}–{% endif %}</td>
+            {% endif %}
+        </tr>
+        {# Out goes after the last front-nine hole played, even if hole 9 was skipped #}
+        {% if front and back and hole.hole_number <= 9 and loop.nextitem and loop.nextitem.hole_number > 9 %}{{ total_row('Out', front, 'subtotal') }}{% endif %}
+        {% endfor %}
+        {% if front and back %}{{ total_row('In', back, 'subtotal') }}{% endif %}
+        {% if total %}{{ total_row('Total', total, 'total') }}{% endif %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

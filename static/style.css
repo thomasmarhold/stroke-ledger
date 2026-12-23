@@ -1,0 +1,296 @@
+:root {
+    --ink: #1f2933;
+    --muted: #6b7680;
+    --line: #dde2e6;
+    --surface: #f6f8f7;
+    --accent: #1f6f4a;
+    --gain: #1f6f4a;
+    --loss: #b23a2e;
+}
+
+* { box-sizing: border-box; }
+
+/* Base text size. Everything else is sized in rem (relative to this), so the whole
+   app scales together: 17px on phones, 18px on larger screens. */
+html { font-size: 106.25%; }
+@media (min-width: 700px) { html { font-size: 112.5%; } }
+@media (min-width: 700px) { .brand { font-size: 1.6rem; letter-spacing: -0.01em; } }
+
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: #fff;
+    line-height: 1.45;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.brand { font-weight: 700; color: var(--accent); text-decoration: none; }
+nav { display: flex; gap: 1rem; align-items: center; }
+nav a { color: var(--ink); text-decoration: none; }
+
+main { max-width: 760px; margin: 0 auto; padding: 1.25rem; }
+
+h1 { margin: 0.5rem 0 0.25rem; font-size: 1.6rem; }
+h2 { margin-top: 2rem; font-size: 1.15rem; }
+.subtitle, .muted, .hint { color: var(--muted); }
+.muted { font-weight: 400; font-size: 0.9rem; }
+.hint { font-size: 0.9rem; }
+.empty { color: var(--muted); padding: 1rem 0; }
+
+a { color: var(--accent); }
+
+.button, button {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 0.55rem 1rem;
+    font-size: 1rem;
+    text-decoration: none;
+    cursor: pointer;
+}
+nav a.button { color: #fff; }
+
+table { width: 100%; border-collapse: collapse; margin: 0.5rem 0 1rem; }
+th, td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; }
+th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.total td { font-weight: 700; border-top: 2px solid var(--ink); }
+.gain { color: var(--gain); }
+.loss { color: var(--loss); }
+
+.round-fields { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+label { display: flex; flex-direction: column; font-size: 0.9rem; color: var(--muted); gap: 0.25rem; }
+input, select {
+    font-size: 1rem;
+    padding: 0.45rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--ink);
+    width: 100%;
+}
+.scorecard input { max-width: 7rem; }
+
+.errors {
+    background: #fdf1f0;
+    border: 1px solid #f0c4bf;
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+}
+.errors ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+
+.search { display: flex; gap: 0.5rem; margin: 1rem 0; }
+.search input { flex: 1; }
+
+.results { list-style: none; padding: 0; margin: 0 0 1rem; }
+.results li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    border-bottom: 1px solid var(--line);
+    padding: 0.7rem 0.25rem;
+}
+.results a { text-decoration: none; color: var(--ink); display: flex; flex-direction: column; }
+.results a:hover strong { color: var(--accent); }
+
+.results .result-name { display: flex; flex-direction: column; }
+.results form { margin: 0; }
+button.secondary {
+    background: #fff;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 0.4rem 0.8rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+footer {
+    max-width: 720px;
+    margin: 2rem auto 0;
+    padding: 1rem 1.25rem 2rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+}
+
+/* Tee buttons, colored like the tee markers; the selected one gets an outline ring */
+.tees { margin: 1rem 0 0.5rem; }
+.tee-buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.tee-button {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.5rem 0.9rem;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 500;
+    cursor: pointer;
+}
+.tee-button input { position: absolute; opacity: 0; pointer-events: none; }
+.tee-button.selected,
+.tee-button:has(input:checked) { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #9aa5b1; }
+.tee-black  { background: #111;    color: #fff; border-color: #111; }
+.tee-blue   { background: #2563eb; color: #fff; border-color: #2563eb; }
+.tee-white  { background: #fff;    color: var(--ink); border-color: #cbd2d9; }
+.tee-gold   { background: #e3b008; color: #fff; border-color: #e3b008; }
+.tee-yellow { background: #facc15; color: var(--ink); border-color: #facc15; }
+.tee-red    { background: #dc2626; color: #fff; border-color: #dc2626; }
+.tee-green  { background: #15803d; color: #fff; border-color: #15803d; }
+.tee-silver { background: #c4c9cf; color: var(--ink); border-color: #c4c9cf; }
+.tee-orange { background: #f97316; color: #fff; border-color: #f97316; }
+.tee-purple { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+.tee-info { color: var(--muted); margin: 0.8rem 0 0.2rem; display: flex; gap: 1.5rem; flex-wrap: wrap; }
+.tee-info strong { color: var(--ink); font-weight: 500; }
+
+.optional { font-size: 0.75rem; }
+.scorecard input.score { border-color: var(--accent); }
+
+.stats { display: flex; gap: 1rem; margin: 1rem 0; }
+.stat { background: var(--surface); border-radius: 8px; padding: 0.75rem 1rem; min-width: 7rem; }
+.stat .label { display: block; font-size: 0.8rem; color: var(--muted); }
+.stat .value { font-size: 1.6rem; font-weight: 700; }
+
+fieldset.tee-choice { border: none; padding: 0; margin: 0; grid-column: 1 / -1; }
+fieldset.tee-choice legend { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.4rem; }
+.other-tee { margin-top: 0.75rem; max-width: 16rem; }
+
+.round-actions { display: flex; gap: 0.6rem; align-items: center; margin: 0.75rem 0; }
+.round-actions form { margin: 0; }
+a.button.secondary {
+    background: #fff;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+}
+button.danger {
+    background: #fff;
+    color: var(--loss);
+    border: 1px solid #e3b4ae;
+}
+
+/* Rounds list: one card per round */
+.round-list { list-style: none; padding: 0; margin: 0.5rem 0; }
+.round-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border-bottom: 1px solid var(--line);
+    padding: 0.8rem 0.25rem;
+}
+.round-main { flex: 1; min-width: 0; text-decoration: none; color: var(--ink); display: flex; flex-direction: column; gap: 0.2rem; }
+.round-main:hover .round-course { color: var(--accent); }
+.round-course { font-weight: 600; }
+.round-meta { color: var(--muted); font-size: 0.85rem; }
+.round-score { display: flex; flex-direction: column; align-items: flex-end; min-width: 3rem; }
+.round-score strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.round-card form { margin: 0; }
+.icon-button {
+    background: #fff;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    padding: 0.35rem 0.6rem;
+    font-size: 0.8rem;
+}
+.icon-button:hover { color: var(--loss); border-color: #e3b4ae; }
+
+/* Small tee color chip */
+.tee-chip {
+    display: inline-block;
+    padding: 0 0.45rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    border: 1px solid var(--line);
+    line-height: 1.5;
+}
+
+/* Hole handicap column and scorecard subtotals */
+.scorecard .hcp { color: var(--muted); font-size: 0.85rem; width: 3rem; }
+tr.subtotal td { font-weight: 600; background: var(--surface); }
+.course-card { margin-top: 0.5rem; }
+
+/* Narrow phones: keep the header on one line */
+@media (max-width: 480px) {
+    header { padding: 0.7rem 1rem; gap: 0.5rem; }
+    .brand { font-size: 0.95rem; }
+    nav { gap: 0.7rem; }
+    nav a { font-size: 0.9rem; }
+    nav a.button { padding: 0.45rem 0.7rem; white-space: nowrap; }
+}
+
+.search select { width: auto; max-width: 11rem; }
+@media (max-width: 480px) {
+    .search { flex-wrap: wrap; }
+    .search input { flex-basis: 100%; }
+    .search select { flex: 1; max-width: none; }
+}
+
+/* Warning when online scorecard data looks incomplete */
+.data-warning {
+    background: #fff8e6;
+    border: 1px solid #f1d58a;
+    border-radius: 6px;
+    padding: 0.6rem 0.9rem;
+    margin: 0.75rem 0;
+    font-size: 0.9rem;
+}
+
+/* Back link at the top of every page except Rounds */
+.back-link {
+    display: inline-block;
+    margin: 0.25rem 0 0.25rem -0.2rem;
+    padding: 0.3rem 0.2rem;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.95rem;
+}
+.back-link:hover { color: var(--accent); }
+
+/* Quick stats (putts, first putt, fairway) */
+.stats { flex-wrap: wrap; }
+.stat .detail { display: block; font-size: 0.75rem; color: var(--muted); }
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.stats-toggle { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; margin: 0.5rem 0; font-weight: 600; }
+.stats-toggle input { width: auto; }
+.stats-toggle .optional { font-weight: 400; }
+.scorecard select { width: auto; min-width: 4.5rem; padding: 0.3rem; }
+.scorecard td.fw, .scorecard td.gir { text-align: center; white-space: nowrap; }
+.scorecard-wrap:has(#show-stats:not(:checked)) .qs,
+.scorecard-wrap:has(#show-stats:not(:checked)) .stat-hint { display: none; }
+.stats-toggle { flex-direction: row; color: var(--text, inherit); }
+/* Inside a scrolling table, inputs keep a usable width and the table scrolls sideways
+   instead of squeezing them */
+.table-scroll .scorecard input[name^="par_"] { min-width: 2.8rem; }
+.table-scroll .scorecard input[name^="yardage_"] { min-width: 4.4rem; }
+.table-scroll .scorecard input[name^="score_"] { min-width: 3.2rem; }
+.table-scroll .scorecard input[name^="putts_"] { min-width: 3rem; }
+.table-scroll .scorecard input[name^="first_putt_"] { min-width: 3.8rem; }
+.table-scroll .scorecard td.num, .table-scroll .scorecard th { white-space: nowrap; }
+.phone-only { display: none; }
+@media (max-width: 700px) { .phone-only { display: inline; } }
+
+/* Insights page */
+.finding { background: var(--surface); border-left: 4px solid var(--accent); padding: 0.9rem 1rem; margin: 1rem 0; }
+.finding strong { display: block; font-size: 1.15rem; }
+.golfer-pick { max-width: 16rem; margin: 0.75rem 0; }
+.bars { list-style: none; padding: 0; margin: 0.75rem 0; }
+.bars li { display: grid; grid-template-columns: minmax(0, 15rem) 1fr 2.5rem; gap: 0.75rem; align-items: center; padding: 0.4rem 0; }
+.bars a { color: var(--ink); text-decoration: none; min-width: 0; }
+.bars a:hover .bar-name { color: var(--accent); }
+.bar-name { display: block; font-size: 0.9rem; line-height: 1.25; }
+.bar-date { color: var(--muted); font-size: 0.75rem; }
+.bar-track { border-left: 1px solid var(--line); }
+.bar { display: block; height: 1rem; background: var(--accent); border-radius: 0 4px 4px 0; }
+.bar-value { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { .bars li { grid-template-columns: minmax(0, 9rem) 1fr 2.2rem; gap: 0.5rem; } }

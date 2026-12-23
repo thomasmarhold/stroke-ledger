@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit round' if old_round else 'Log a round' }} · {{ app_name }}{% endblock %}
+{% block back %}{% if old_round %}<a class="back-link" href="{{ url_for('round_detail', round_id=old_round.round_id) }}">← Round</a>{% else %}<a class="back-link" href="{{ url_for('new_round') }}">← Search</a>{% endif %}{% endblock %}
+{% block content %}
+<h1>{{ course.course_name }}</h1>
+<p class="subtitle">
+    {% if old_round %}
+    Editing round · <a href="{{ url_for('round_detail', round_id=old_round.round_id) }}">cancel</a>
+    {% else %}
+    <a href="{{ url_for('new_round') }}">Change course</a>
+    {% endif %}
+</p>
+
+{% if errors %}
+<div class="errors" role="alert">
+    <strong>Round not saved. Fix these problems:</strong>
+    <ul>
+        {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{# Tee buttons: each is also a plain link, so it works even without JavaScript #}
+{% if tees %}
+<section class="tees" aria-label="Tees played">
+    <div class="tee-buttons">
+        {% for one_tee in tees %}
+        {% set selected = tee and tee.tee_set_id == one_tee.tee_set_id %}
+        <a href="{{ url_for('edit_round', round_id=old_round.round_id, tee_set_id=one_tee.tee_set_id) if old_round else url_for('new_round', course_id=course.course_id, tee_set_id=one_tee.tee_set_id) }}"
+           class="tee-button tee-{{ one_tee.tee_color or 'plain' }}{% if selected %} selected{% endif %}"
+           data-tee="{{ one_tee.tee_set_id }}" aria-pressed="{{ 'true' if selected else 'false' }}">
+            {{ one_tee.tee_name }}{% if one_tee.yards and one_tee.check.missing_yardage == 0 %} ({{ '{:,}'.format(one_tee.yards) }}){% endif %}
+        </a>
+        {% endfor %}
+    </div>
+    <div class="data-warning" id="tee-warning" role="note" {% if not warning %}hidden{% endif %}>
+        <strong>Missing course info.</strong>
+        <span id="tee-warning-text">{{ warning or '' }}</span>
+        Fill in the blanks below from your scorecard, or
+        <a id="tee-fix-link" href="{{ url_for('fix_tees', course_id=course.course_id, tee_set_id=tee.tee_set_id) if tee else '#' }}">save the course's scorecard once</a>
+        so it's filled in next time.
+    </div>
+    <p class="tee-info" id="tee-info">
+        {% if tee %}
+            {% if tee.course_rating %}<span>Rating: <strong>{{ tee.course_rating }}</strong></span>{% endif %}
+            {% if tee.slope_rating %}<span>Slope: <strong>{{ tee.slope_rating }}</strong></span>{% endif %}
+            {% if tee.gender %}<span>Gender: <strong>{{ tee.gender }}</strong></span>{% endif %}
+        {% endif %}
+    </p>
+</section>
+{% endif %}
+
+<form method="post" action="{{ url_for('edit_round', round_id=old_round.round_id) if old_round else url_for('new_round') }}">
+    <input type="hidden" name="course_id" value="{{ course.course_id }}">
+    <input type="hidden" name="tee_set_id" id="tee_set_id" value="{{ tee.tee_set_id if tee else '' }}">
+
+    <section class="round-fields">
+        <label>Golfer
+            <input name="golfer_name" list="golfer-list" value="{{ form.get('golfer_name', '') }}" required>
+            <datalist id="golfer-list">
+                {% for golfer in golfers %}<option value="{{ golfer.golfer_name }}">{% endfor %}
+            </datalist>
+        </label>
+        <label>Date
+            <input type="date" name="round_date" value="{{ form.get('round_date', '') }}" required>
+        </label>
+    </section>
+
+    <p class="hint">
+        {% if not tees %}</p>
+    <div class="data-warning" role="note">
+        <strong>Missing course info.</strong> You're on the right course. Its scorecard just isn't in
+        the online database yet, so type par and yardage for the holes you played (yardage is
+        needed for strokes gained). You can also
+        <a href="{{ url_for('new_course', course_id=course.course_id) }}">save the course's scorecard once</a>
+        so it's filled in next time.
+    </div>
+    <p class="hint">{% endif %}
+        Leave holes you didn't play blank.
+    </p>
+
+    {# Quick stats are optional: the checkbox shows or hides their columns (CSS only) #}
+    {% set has_stats = namespace(value=false) %}
+    {% for number in range(1, 19) %}
+        {% if form.get('putts_' ~ number) not in (none, '') or form.get('first_putt_feet_' ~ number) not in (none, '') or form.get('fairway_' ~ number) %}{% set has_stats.value = true %}{% endif %}
+    {% endfor %}
+    <div class="scorecard-wrap">
+    <label class="stats-toggle">
+        <input type="checkbox" id="show-stats" {% if has_stats.value %}checked{% endif %}>
+        Add putts and fairways <span class="optional">optional, for strokes gained and stats</span>
+    </label>
+    <p class="hint stat-hint">First putt is in <strong>feet</strong>. Greens in regulation are worked out from your score and putts.<span class="phone-only"> Swipe the scorecard sideways to reach the putt and fairway columns.</span></p>
+    <div class="table-scroll">
+    <table class="scorecard">
+        <thead>
+            <tr><th>Hole</th><th class="hcp">HCP</th><th>Par</th><th>Yardage</th><th>Score</th>
+                <th class="qs">Putts</th><th class="qs">1st putt (ft)</th><th class="qs">Fairway</th></tr>
+        </thead>
+        <tbody>
+            {% for number in range(1, 19) %}
+            {% set par = form.get('par_' ~ number, '') %}
+            <tr>
+                <td>{{ number }}</td>
+                <td class="hcp" id="hcp_{{ number }}">{{ handicaps.get(number) or '' }}</td>
+                <td><input type="number" name="par_{{ number }}" min="3" max="5" value="{{ par }}" aria-label="Hole {{ number }} par"></td>
+                <td><input type="number" name="yardage_{{ number }}" min="1" value="{{ form.get('yardage_' ~ number, '') }}" aria-label="Hole {{ number }} yardage"></td>
+                <td><input type="number" name="score_{{ number }}" min="1" value="{{ form.get('score_' ~ number, '') }}" aria-label="Hole {{ number }} score" class="score"></td>
+                <td class="qs"><input type="number" name="putts_{{ number }}" min="0" max="9" value="{{ form.get('putts_' ~ number, '') }}" aria-label="Hole {{ number }} putts"></td>
+                <td class="qs"><input type="number" name="first_putt_feet_{{ number }}" min="0.5" step="0.5" value="{{ form.get('first_putt_feet_' ~ number, '') }}" aria-label="Hole {{ number }} first putt distance in feet"></td>
+                <td class="qs">
+                    <select name="fairway_{{ number }}" aria-label="Hole {{ number }} fairway" {% if par|string == '3' %}hidden{% endif %}>
+                        {% for option in ['', 'Hit', 'Left', 'Right'] %}
+                        <option value="{{ option }}" {% if form.get('fairway_' ~ number, '') == option %}selected{% endif %}>{{ option or '–' }}</option>
+                        {% endfor %}
+                    </select>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    </div>
+
+    <button type="submit">{{ 'Save changes' if old_round else 'Save round' }}</button>
+</form>
+
+<script>
+// No fairway on a par 3: hide its fairway box whenever the par changes
+document.querySelectorAll('input[name^="par_"]').forEach(function (parInput) {
+    const number = parInput.name.split("_")[1];
+    const fairway = document.querySelector(`[name="fairway_${number}"]`);
+    const update = function () { fairway.hidden = parInput.value === "3"; };
+    parInput.addEventListener("input", update);
+    parInput.addEventListener("change", update);
+});
+</script>
+
+{% if tees %}
+<script>
+// Switch tees instantly: fill par and yardage from the chosen tee without reloading,
+// so scores already typed are kept.
+const teeData = {{ tee_data | tojson }};
+
+document.querySelectorAll(".tee-button[data-tee]").forEach(function (button) {
+    button.addEventListener("click", function (event) {
+        event.preventDefault();
+        const tee = teeData[button.dataset.tee];
+
+        for (let number = 1; number <= 18; number++) {
+            const hole = tee.holes[number] || {};
+            const parInput = document.querySelector(`[name="par_${number}"]`);
+            parInput.value = hole.par ?? "";
+            parInput.dispatchEvent(new Event("change"));
+            document.querySelector(`[name="yardage_${number}"]`).value = hole.yardage ?? "";
+            document.getElementById(`hcp_${number}`).textContent = hole.handicap ?? "";
+        }
+        document.getElementById("tee_set_id").value = button.dataset.tee;
+
+        document.querySelectorAll(".tee-button[data-tee]").forEach(function (other) {
+            other.classList.toggle("selected", other === button);
+            other.setAttribute("aria-pressed", other === button ? "true" : "false");
+        });
+
+        const info = [];
+        if (tee.rating) info.push(`<span>Rating: <strong>${tee.rating}</strong></span>`);
+        if (tee.slope) info.push(`<span>Slope: <strong>${tee.slope}</strong></span>`);
+        if (tee.gender) info.push(`<span>Gender: <strong>${tee.gender}</strong></span>`);
+        document.getElementById("tee-info").innerHTML = info.join("");
+
+        const warning = document.getElementById("tee-warning");
+        warning.hidden = !tee.warning;
+        document.getElementById("tee-warning-text").textContent = tee.warning || "";
+        document.getElementById("tee-fix-link").href = tee.fix_url;
+
+        history.replaceState(null, "", button.href);
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

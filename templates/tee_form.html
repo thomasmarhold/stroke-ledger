@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Fix scorecard · {{ app_name }}{% endblock %}
+{% block back %}<a class="back-link" href="{{ url_for('course_detail', course_id=course.course_id, tee_set_id=tee.tee_set_id) }}">← Course</a>{% endblock %}
+{% block content %}
+<h1>Fix scorecard: {{ tee.tee_name }} tees</h1>
+<p class="subtitle">
+    {{ course.course_name }} · <a href="{{ url_for('course_detail', course_id=course.course_id, tee_set_id=tee.tee_set_id) }}">cancel</a>
+</p>
+<p class="hint">Copy the numbers from the course's real scorecard. Blanks are values that looked wrong. Your corrections are kept, even when the course data is refreshed.</p>
+{% if copied_from %}
+<p class="hint"><strong>Pars and handicaps are already filled in from your {{ copied_from }} tees.</strong> You only need this tee's yardages.</p>
+{% endif %}
+
+{% if errors %}
+<div class="errors" role="alert">
+    <strong>Not saved. Fix these problems:</strong>
+    <ul>
+        {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<form method="post">
+    <section class="round-fields">
+        <label>Course rating <span class="optional">optional</span>
+            <input type="number" step="0.1" name="course_rating" value="{{ form.get('course_rating', '') }}">
+        </label>
+        <label>Slope <span class="optional">optional</span>
+            <input type="number" name="slope_rating" value="{{ form.get('slope_rating', '') }}">
+        </label>
+    </section>
+
+    <table class="scorecard">
+        <thead>
+            <tr><th>Hole</th><th>Par</th><th>Yardage</th><th>Handicap</th></tr>
+        </thead>
+        <tbody>
+            {% for number in range(1, 19) %}
+            <tr>
+                <td>{{ number }}</td>
+                <td><input type="number" name="par_{{ number }}" min="3" max="5" value="{{ form.get('par_' ~ number, '') }}" aria-label="Hole {{ number }} par"></td>
+                <td><input type="number" name="yardage_{{ number }}" min="1" value="{{ form.get('yardage_' ~ number, '') }}" aria-label="Hole {{ number }} yardage"></td>
+                <td><input type="number" name="handicap_{{ number }}" min="1" max="18" value="{{ form.get('handicap_' ~ number, '') }}" aria-label="Hole {{ number }} handicap"></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <button type="submit">Save scorecard</button>
+</form>
+{% endblock %}

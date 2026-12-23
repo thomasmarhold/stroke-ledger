@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <a class="brand" href="{{ url_for('index') }}">{{ app_name }}</a>
+        <nav>
+            <a href="{{ url_for('index') }}">Rounds</a>
+            <a href="{{ url_for('insights') }}">Insights</a>
+            <a href="{{ url_for('course_search') }}">Courses</a>
+            <a class="button" href="{{ url_for('new_round') }}">Log a round</a>
+        </nav>
+    </header>
+    <main>
+        {% block back %}{% endblock %}
+        {% block content %}{% endblock %}
+    </main>
+    <script>
+    // Back links: return to the previous page in this app when there is one,
+    // otherwise follow the link to the page's parent
+    document.querySelectorAll("a.back-link").forEach(function (link) {
+        link.addEventListener("click", function (event) {
+            if (document.referrer.startsWith(location.origin) && history.length > 1) {
+                event.preventDefault();
+                history.back();
+            }
+        });
+    });
+    </script>
+    <footer>
+        Course data: {{ course_attribution }}
+        · <a href="https://opengolfapi.org/attribution">attribution</a>
+    </footer>
+</body>
+</html>

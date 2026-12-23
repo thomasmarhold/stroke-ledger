@@ -1,0 +1,13 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Your personal data (rounds) stays on your computer
+data/*.db
+
+# Generated audit results
+data/course_audit_*.csv
+
+# macOS and Excel temporary files
+.DS_Store
+~$*

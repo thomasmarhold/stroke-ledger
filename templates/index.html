@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Rounds</h1>
+
+{% macro to_par(value) -%}
+{% if value is undefined or value is none %}–{% elif value > 0 %}+{{ value }}{% elif value == 0 %}E{% else %}{{ value }}{% endif %}
+{%- endmacro %}
+
+{% if rounds %}
+<ul class="round-list">
+    {% for r in rounds %}
+    <li class="round-card">
+        <a class="round-main" href="{{ url_for('round_detail', round_id=r.round_id) }}">
+            <span class="round-course">{{ r.course_name }}</span>
+            <span class="round-meta">
+                {{ r.round_date }} · {{ r.golfer_name }}
+                {% if r.tee_name %}
+                · <span class="tee-chip tee-{{ r.tee_color or 'plain' }}">{{ r.tee_name }}</span>
+                {% endif %}
+                · {{ r.holes_played }} holes{% if r.par %} · par {{ r.par }}{% endif %}
+            </span>
+        </a>
+        <span class="round-score">
+            <strong>{{ r.total_score }}</strong>
+            <span class="muted">{{ to_par(r.to_par) }}</span>
+        </span>
+        <form method="post" action="{{ url_for('delete_round', round_id=r.round_id) }}"
+              data-confirm="Delete this round at {{ r.course_name }} on {{ r.round_date }}? This cannot be undone."
+              onsubmit="return confirm(this.dataset.confirm);">
+            <button type="submit" class="icon-button" aria-label="Delete round at {{ r.course_name }} on {{ r.round_date }}">Delete</button>
+        </form>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="empty">No rounds yet. <a href="{{ url_for('new_round') }}">Log your first round</a>.</p>
+{% endif %}
+{% endblock %}

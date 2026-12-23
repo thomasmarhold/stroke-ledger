@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Courses' if mode == 'course' else 'Log a round' }} · {{ app_name }}{% endblock %}
+{% block back %}<a class="back-link" href="{{ url_for('index') }}">← Rounds</a>{% endblock %}
+{% block content %}
+{% macro course_link(course) -%}
+{# Online results have an external_id and need saving first. Saved courses open right away. #}
+{% if course.course_id %}{% set url = url_for('course_detail' if mode == 'course' else 'new_round', course_id=course.course_id) %}
+{% else %}{% set url = url_for('open_course', external_id=course.external_id, q=query, next=mode) %}{% endif %}
+<li><a href="{{ url }}"><strong>{{ course.course_name }}</strong><span class="muted">{{ course.location or '' }}</span></a></li>
+{%- endmacro %}
+<h1>{{ 'Courses' if mode == 'course' else 'Log a round' }}</h1>
+{% if mode == 'course' %}<p class="subtitle">Look up any course's tees, yardages, rating, and slope.</p>{% endif %}
+
+{% if errors %}
+<div class="errors" role="alert">
+    <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<form method="get" class="search" action="{{ url_for('course_search') if mode == 'course' else url_for('new_round') }}">
+    <input type="search" name="q" value="{{ query }}" placeholder="Search for a course" aria-label="Search courses" autofocus>
+    <select name="state" aria-label="State (optional)">
+        <option value="">Any state</option>
+        {% for code, name in states.items() %}
+        <option value="{{ code }}" {% if state == code %}selected{% endif %}>{{ code }} · {{ name }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit">Search</button>
+</form>
+
+{% if recent %}
+<h2>{{ "Courses you've played" if mode == 'course' else 'Recent courses' }}</h2>
+<ul class="results">
+    {% for course in recent %}
+    {{ course_link(course) }}
+    {% endfor %}
+</ul>
+{% endif %}
+
+{% if query or state %}
+    {% if state and not query and results %}<p class="hint">{{ results | length }} courses in {{ states[state] }}</p>{% endif %}
+    {% if results %}
+    <ul class="results">
+        {% for course in results %}
+        {{ course_link(course) }}
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">No courses match{% if query %} "{{ query }}"{% endif %}{% if state %} in {{ states[state] }}{% endif %}. Try fewer words, like just the course name.</p>
+    {% endif %}
+    {% if notice %}<p class="hint">{{ notice }}</p>{% endif %}
+{% endif %}
+
+<p class="hint">Can't find your course? <a href="{{ url_for('new_course') }}">Enter its scorecard yourself</a>.</p>
+{% endblock %}
